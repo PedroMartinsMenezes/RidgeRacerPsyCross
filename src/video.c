@@ -7,6 +7,7 @@
 
 void DrawOTag(void *ot); int StoreImage(void *rect, void *p); int DrawSync(int); int ResetGraph(int); void PsyX_EndScene(void);
 extern int g_windowWidth, g_windowHeight;
+extern int g_GPUDisabledState; void GR_SwapWindow(void);
 
 #define VBLANK_HZ 59.94
 #define HBLANKS   263		/* linhas por campo NTSC */
@@ -86,8 +87,26 @@ static void screenshot(void)
 	}
 }
 
+/* SetDispMask(0): no PS1 a tela fica preta. O PsyCross so deixa de desenhar, e a
+ * imagem antiga ficaria nos dois buffers da janela (piscava na abertura da corrida). */
+static void blank(void)
+{
+	GLboolean scissor = glIsEnabled(GL_SCISSOR_TEST);
+	int i;
+	if (scissor) glDisable(GL_SCISSOR_TEST);
+	for (i = 0; i < 2; i++) {
+		glClearColor(0, 0, 0, 1);
+		glClear(GL_COLOR_BUFFER_BIT);
+		GR_SwapWindow();
+	}
+	if (scissor) glEnable(GL_SCISSOR_TEST);
+}
+
 void rr_DrawOTag(void *ot)
 {
+	static int was_off;
+	if (g_GPUDisabledState && !was_off) blank();
+	was_off = g_GPUDisabledState;
 	DrawOTag(ot);
 	if (g_opt.shot_every && g_frame % g_opt.shot_every == 0) screenshot();
 	PsyX_EndScene();

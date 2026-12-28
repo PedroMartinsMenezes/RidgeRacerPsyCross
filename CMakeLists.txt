@@ -82,6 +82,8 @@ endfunction()
 adapt(galaxian_update "u8 p1[0xCBC - 0xCBC];" "")
 # nomes de musica longos passam do buffer: no PS1 caiam em pilha sem uso
 adapt(hud_draw_bgm_title "char  line[32];" "char  line[64];")
+# o texto ocupa o buffer inteiro e o terminador do sprintf cai no endereco de retorno
+adapt(replay_save_pc "char buf[0x69798];" "char buf[0x69798 + 8];")
 # retornam 16 / 8 bits, mas ha quem leia 32: no MIPS o registrador vem estendido
 adapt(car_cars_collide "s16 car_cars_collide(" "s32 car_cars_collide(")
 adapt(cd_music_status "u8 cd_music_status(" "s32 cd_music_status(")

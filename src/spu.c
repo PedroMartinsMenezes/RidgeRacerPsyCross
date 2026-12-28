@@ -1,5 +1,6 @@
 /* Registradores da SPU, escritos pela libsnd original, traduzidos para a libspu
  * do PsyCross (OpenAL). O PsyCross nao tem ADSR: soltar a nota corta o som. */
+#include <stdlib.h>
 #include <string.h>
 #include "psx/types.h"
 #include "psx/libspu.h"
@@ -16,6 +17,7 @@ void spu_init(void)
 	SpuCommonAttr c;
 	if (g_opt.mute) return;
 	SpuInit();
+	atexit(SpuQuit);		/* sem isso o OpenAL as vezes aborta ao fechar o programa */
 	memset(&c, 0, sizeof c);
 	c.mask = SPU_COMMON_MVOLL | SPU_COMMON_MVOLR;
 	c.mvol.left = c.mvol.right = 0x3FFF;
