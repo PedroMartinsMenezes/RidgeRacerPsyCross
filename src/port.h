@@ -14,6 +14,7 @@ typedef struct {
 	int frames;        /* sai depois de N quadros (0: nunca) */
 	int fast;          /* sem esperar o relogio: testes */
 	int mute;
+	int headless;      /* sem janela: desenha numa imagem fora da tela */
 	int vram;          /* grava a VRAM (1024x512, 16 bits) e a RAM desde 0x80010000 com cada captura */
 	int shot_every;    /* salva um BMP a cada N quadros */
 	const char *shot_dir;
@@ -45,6 +46,7 @@ void disc_audio_init(void);
 
 /* system.c */
 void pad_poll(void);
+void video_headless(void);
 
 int  selftest(void);
 #endif

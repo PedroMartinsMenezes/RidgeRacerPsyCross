@@ -59,6 +59,7 @@ O memory card é a pasta `saves\`, criada na pasta atual.
 | `--vram` | Grava também a VRAM e a RAM em cada captura |
 | `--keys LISTA` | Aperta botões por quadro: `560:0800,950-1500:0040` (máscara do PS1) |
 | `--fast` | Não espera o relógio |
+| `--headless` | Sem janela e sem som, para testes; pede `--frames` |
 | `--mute` | Sem som |
 | `--selftest` | Compara as funções do PsyCross com as originais do jogo |
 

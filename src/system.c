@@ -32,7 +32,7 @@ void rr_fatal(const char *fmt, ...)
 	va_list ap;
 	va_start(ap, fmt); vsnprintf(msg, sizeof msg, fmt, ap); va_end(ap);
 	rr_log("ERRO: %s\n", msg);
-	if (!g_opt.frames) MessageBoxA(NULL, msg, "Ridge Racer", MB_ICONERROR);
+	if (!g_opt.frames && !g_opt.headless) MessageBoxA(NULL, msg, "Ridge Racer", MB_ICONERROR);
 	ExitProcess(1);
 }
 

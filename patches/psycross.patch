@@ -1,5 +1,5 @@
 diff --git a/include/PsyX/PsyX_render.h b/include/PsyX/PsyX_render.h
-index 2908050..f2394e2 100644
+index 2908050..172fd76 100644
 --- a/include/PsyX/PsyX_render.h
 +++ b/include/PsyX/PsyX_render.h
 @@ -132,6 +132,7 @@ typedef struct
@@ -18,6 +18,14 @@ index 2908050..f2394e2 100644
  } ShaderAttrib;
  
  typedef enum
+@@ -178,6 +180,7 @@ extern TextureID	g_whiteTexture;
+ extern TextureID	g_vramTexture;
+ 
+ extern void			GR_SwapWindow();
++extern int			g_windowHidden;
+ 
+ // PSX VRAM operations
+ extern void			GR_SaveVRAM(const char* outputFileName, int x, int y, int width, int height, int bReadFromFrameBuffer);
 diff --git a/include/psx/libgpu.h b/include/psx/libgpu.h
 index 35f76d9..69ce9bc 100644
 --- a/include/psx/libgpu.h
@@ -171,10 +179,26 @@ index cb8483a..d0f30c0 100644
  }
  
 diff --git a/src/render/PsyX_render.cpp b/src/render/PsyX_render.cpp
-index 8d7c35b..965f6b4 100644
+index 8d7c35b..e0e33c9 100644
 --- a/src/render/PsyX_render.cpp
 +++ b/src/render/PsyX_render.cpp
-@@ -526,9 +526,19 @@ GLint u_projectionLoc;
+@@ -277,10 +277,15 @@ static int		s_movePending = 0;
+ #endif
+ 
+ #if defined(RENDERER_OGL) || defined(RENDERER_OGLES)
++int g_windowHidden = 0;		// set before PsyX_Initialise to run without a visible window
++
+ int GR_InitialiseGLContext(char* windowName, int fullscreen)
+ {
+ 	int windowFlags = SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE;
+ 
++	if (g_windowHidden)
++		windowFlags |= SDL_WINDOW_HIDDEN;
++
+ #if defined(__ANDROID__)
+ 	windowFlags |= SDL_WINDOW_FULLSCREEN;
+ #else
+@@ -526,9 +531,19 @@ GLint u_projectionLoc;
  GLint u_projection3DLoc;
  GLint u_texelSizeLoc;
  
@@ -194,7 +218,7 @@ index 8d7c35b..965f6b4 100644
      "       vec2 uv = (tc * vec2(0.25, 1.0) + v_page_clut.xy) * c_VRAMTexel;\n"\
      "       vec2 comp = VRAM(uv);\n"\
      "       int index = int(fract(tc.x / 4.0 + 0.0001) * 4.0);\n"\
-@@ -543,6 +553,7 @@ GLint u_texelSizeLoc;
+@@ -543,6 +558,7 @@ GLint u_texelSizeLoc;
  #define GPU_SAMPLE_TEXTURE_8BIT_FUNC\
  	"	// returns 16 bit colour\n"\
  	"	vec2 samplePSX(vec2 tc) {\n"\
@@ -202,7 +226,7 @@ index 8d7c35b..965f6b4 100644
  	"		vec2 uv = (tc * vec2(0.5, 1.0) + v_page_clut.xy) * c_VRAMTexel;\n"\
  	"		vec2 comp = VRAM(uv);\n"\
  	"		vec2 clut_pos = v_page_clut.zw;\n"\
-@@ -554,6 +565,7 @@ GLint u_texelSizeLoc;
+@@ -554,6 +570,7 @@ GLint u_texelSizeLoc;
  
  #define GPU_SAMPLE_TEXTURE_16BIT_FUNC\
  	"	vec2 samplePSX(vec2 tc) {\n"\
@@ -210,7 +234,7 @@ index 8d7c35b..965f6b4 100644
  	"		vec2 uv = (tc + v_page_clut.xy) * c_VRAMTexel;\n"\
  	"		vec2 color_rg = VRAM(uv);\n"\
  	"		return color_rg;\n"\
-@@ -603,6 +615,7 @@ GLint u_texelSizeLoc;
+@@ -603,6 +620,7 @@ GLint u_texelSizeLoc;
  #define GPU_FRAGMENT_SAMPLE_SHADER(bit) \
  	GPU_FETCH_VRAM_FUNC\
  	GPU_ARRAY_FUNC\
@@ -218,7 +242,7 @@ index 8d7c35b..965f6b4 100644
  	GPU_SAMPLE_TEXTURE_## bit ##BIT_FUNC\
  	"	uniform sampler2D s_rgLut;\n"\
  	"	const vec2 c_LUTTexel = vec2(1.0 / 256.0, 1.0 / 256.0);\n"\
-@@ -642,6 +655,7 @@ static const char* gpu_shader_common = R"(
+@@ -642,6 +660,7 @@ static const char* gpu_shader_common = R"(
  	varying vec4 v_texcoord;
  	varying vec4 v_color;
  	varying vec4 v_page_clut;
@@ -226,7 +250,7 @@ index 8d7c35b..965f6b4 100644
  	varying float v_z;
  )";
  
-@@ -677,6 +691,7 @@ const char* gpu_shader_32_rgba =
+@@ -677,6 +696,7 @@ const char* gpu_shader_32_rgba =
  	"	attribute vec4 a_texcoord; // uv, color multiplier, dither\n"\
  	"	attribute vec4 a_color;\n"\
  	"	attribute vec4 a_extra; // texcoord.xy ofs, unused.xy\n"\
@@ -234,7 +258,7 @@ index 8d7c35b..965f6b4 100644
  	"	attribute vec4 a_zw;\n"\
  	"	uniform mat4 Projection;\n"\
  	"	uniform mat4 Projection3D;\n"\
-@@ -684,6 +699,7 @@ const char* gpu_shader_32_rgba =
+@@ -684,6 +704,7 @@ const char* gpu_shader_32_rgba =
  	"	void main() {\n"\
  	"		v_texcoord = a_texcoord;\n"\
  	"		v_texcoord.xy += a_extra.xy * 0.5;\n"\
@@ -242,7 +266,7 @@ index 8d7c35b..965f6b4 100644
  	"		v_color = a_color;\n"\
  	"		v_color.xyz *= a_texcoord.z;\n"\
  	"		v_page_clut.x = fract(a_position.z / 16.0) * 1024.0;\n"\
-@@ -860,6 +876,7 @@ ShaderID GR_Shader_Compile(const char* source, int isPsxShader)
+@@ -860,6 +881,7 @@ ShaderID GR_Shader_Compile(const char* source, int isPsxShader)
  	glBindAttribLocation(program, a_position, "a_position");
  	glBindAttribLocation(program, a_texcoord, "a_texcoord");
  	glBindAttribLocation(program, a_color, "a_color");
@@ -250,7 +274,7 @@ index 8d7c35b..965f6b4 100644
  
  #if USE_PGXP
  	glBindAttribLocation(program, a_zw, "a_zw");
-@@ -2064,6 +2081,7 @@ void GR_BindVertexBuffer()
+@@ -2064,6 +2086,7 @@ void GR_BindVertexBuffer()
  	glEnableVertexAttribArray(a_texcoord);
  	glEnableVertexAttribArray(a_color);
  	glEnableVertexAttribArray(a_extra);
@@ -258,7 +282,7 @@ index 8d7c35b..965f6b4 100644
  
  #if USE_PGXP
  	glVertexAttribPointer(a_position, 4, GL_FLOAT, GL_FALSE, sizeof(GrVertex), &((GrVertex*)NULL)->x);
-@@ -2076,6 +2094,7 @@ void GR_BindVertexBuffer()
+@@ -2076,6 +2099,7 @@ void GR_BindVertexBuffer()
  	glVertexAttribPointer(a_texcoord, 4, GL_UNSIGNED_BYTE, GL_FALSE, sizeof(GrVertex), &((GrVertex*)NULL)->u);
  	glVertexAttribPointer(a_color, 4, GL_UNSIGNED_BYTE, GL_TRUE, sizeof(GrVertex), &((GrVertex*)NULL)->r);
  	glVertexAttribPointer(a_extra, 4, GL_BYTE, GL_FALSE, sizeof(GrVertex), &((GrVertex*)NULL)->tcx);

@@ -60,6 +60,29 @@ int rr_VSync(int mode)
 
 int rr_ResetGraph(int mode) { return ResetGraph(mode); }
 
+/* --headless: os pixels de uma janela oculta nao sao garantidos, entao tudo o que
+ * iria para ela (framebuffer 0) vai para um framebuffer proprio. */
+static GLuint offscreen;
+static PFNGLBINDFRAMEBUFFERPROC bind_real;
+static void APIENTRY bind_offscreen(GLenum target, GLuint fb) { bind_real(target, fb ? fb : offscreen); }
+
+void video_headless(void)
+{
+	GLuint rb[2];
+	glGenRenderbuffers(2, rb);
+	glBindRenderbuffer(GL_RENDERBUFFER, rb[0]);
+	glRenderbufferStorage(GL_RENDERBUFFER, GL_RGBA8, g_windowWidth, g_windowHeight);
+	glBindRenderbuffer(GL_RENDERBUFFER, rb[1]);
+	glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH24_STENCIL8, g_windowWidth, g_windowHeight);
+	glGenFramebuffers(1, &offscreen);
+	glBindFramebuffer(GL_FRAMEBUFFER, offscreen);
+	glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_RENDERBUFFER, rb[0]);
+	glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_RENDERBUFFER, rb[1]);
+	if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) rr_fatal("--headless: framebuffer incompleto.");
+	bind_real = glad_glBindFramebuffer;
+	glad_glBindFramebuffer = bind_offscreen;
+}
+
 static void screenshot(void)
 {
 	char path[600];
