@@ -35,16 +35,17 @@ Indique o disco de uma destas formas:
 
 Nas duas últimas, basta abrir `build\rr.exe`.
 
-| PS1 | Teclado | Na corrida (TYPE-A) |
-|---|---|---|
-| Direcional | Setas | Direção |
-| X | C | Acelerar |
-| Quadrado | X | Frear |
-| Triângulo | Z | Trocar a câmera |
-| Círculo | V | |
-| L1 / R1 | Shift esquerdo / direito | Reduzir / subir a marcha |
-| Start | Enter | Pausa |
-| Select | Espaço | |
+| PS1 | Teclado | Também aceita | Na corrida (TYPE-A) |
+|---|---|---|---|
+| Direcional | W A S D | Setas | Direção |
+| X | K | C | Acelerar |
+| Quadrado | J | X | Frear |
+| Triângulo | I | Z | Trocar a câmera |
+| Círculo | L | V | |
+| L1 / R1 | U / O | Shift esquerdo / direito | Reduzir / subir a marcha |
+| L2 / R2 | Y / P | Ctrl esquerdo / direito | |
+| Start | M | Enter | Pausa |
+| Select | N | Espaço | |
 
 O memory card é a pasta `saves\`, criada na pasta atual.
 

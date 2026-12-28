@@ -5,6 +5,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <SDL.h>
 #include "port.h"
 
 void PadInitDirect(u8 *, u8 *); void PadStartCom(void); void PsyX_UpdateInput(void);
@@ -52,15 +53,31 @@ void rr_InitPAD(u8 *a, int la, u8 *b, int lb)
 
 void rr_StartPAD(void) { PadStartCom(); }
 
+/* Teclas aceitas alem das do PsyCross (setas, Z X C V...), pela posicao fisica. */
+static const struct { u8 key, byte, mask; } keymap[] = {
+	{ SDL_SCANCODE_W, 2, 0x10 }, { SDL_SCANCODE_D, 2, 0x20 },	/* cima, direita */
+	{ SDL_SCANCODE_S, 2, 0x40 }, { SDL_SCANCODE_A, 2, 0x80 },	/* baixo, esquerda */
+	{ SDL_SCANCODE_I, 3, 0x10 }, { SDL_SCANCODE_L, 3, 0x20 },	/* triangulo, circulo */
+	{ SDL_SCANCODE_K, 3, 0x40 }, { SDL_SCANCODE_J, 3, 0x80 },	/* X, quadrado */
+	{ SDL_SCANCODE_N, 2, 0x01 }, { SDL_SCANCODE_M, 2, 0x08 },	/* select, start */
+	{ SDL_SCANCODE_U, 3, 0x04 }, { SDL_SCANCODE_O, 3, 0x08 },	/* L1, R1 */
+	{ SDL_SCANCODE_Y, 3, 0x01 }, { SDL_SCANCODE_P, 3, 0x02 },	/* L2, R2 */
+};
+
 /* a cada VBlank, como a BIOS */
 void pad_poll(void)
 {
 	const char *k = g_opt.keys;
+	const Uint8 *down;
+	int i;
 	PsyX_UpdateInput();
 	if (!pad_rx) return;
 	memcpy(pad_rx, pads[0], 4);
 	pad_rx[0] = 0;
 	pad_rx[1] = 0x41;		/* controle digital: o jogo e' anterior ao analogico */
+	down = SDL_GetKeyboardState(NULL);
+	for (i = 0; i < sizeof keymap / sizeof *keymap; i++)
+		if (down[keymap[i].key]) pad_rx[keymap[i].byte] &= ~keymap[i].mask;
 	while (k && *k) {		/* teste: "quadro:mascara" (4 quadros) ou "inicio-fim:mascara" */
 		int f, end, m;
 		int ok = sscanf(k, "%d-%d:%x", &f, &end, &m) == 3 || (sscanf(k, "%d:%x", &f, &m) == 2 && (end = f + 4));
