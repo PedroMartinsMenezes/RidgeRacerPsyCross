@@ -100,6 +100,8 @@ defina a função com o mesmo nome em `src/`.
   não é compatível com os ponteiros de 24 bits do jogo.
 - O neGcon não é suportado: o controle sempre se apresenta como digital.
 
+O que falta fazer está em [PENDENCIAS.md](PENDENCIAS.md).
+
 ## Licenças
 
 - `decomp/`: licença MIT, ver `decomp/LICENSE.rr-decomp`.
