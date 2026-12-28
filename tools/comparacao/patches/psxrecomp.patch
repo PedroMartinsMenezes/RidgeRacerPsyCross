@@ -1,0 +1,13 @@
+diff --git a/runtime/src/input_movie.c b/runtime/src/input_movie.c
+index 7a08071..3b3cfb7 100644
+--- a/runtime/src/input_movie.c
++++ b/runtime/src/input_movie.c
+@@ -757,6 +757,8 @@ void input_movie_begin_frame(void) {
+         mem_apply(s_frame);                  /* frame 0, right after the load */
+ }
+ 
++long input_movie_frame_now(void) { return (long)s_frame; }
++
+ int input_movie_active(void) {
+     if (!s_started) return 0;
+     if (s_mode == MODE_RECORD) return s_out != NULL;

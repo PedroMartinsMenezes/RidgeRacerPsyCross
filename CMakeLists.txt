@@ -90,6 +90,11 @@ adapt(cd_music_status "u8 cd_music_status(" "s32 cd_music_status(")
 adapt(sfx_set_volume "s16 sfx_set_volume(" "s32 sfx_set_volume(")
 adapt(sfx_start "s16 sfx_start(" "s32 sfx_start(")
 
+option(RR_COMPARE "Compara com o RidgeRacerRecomp (tools/comparacao)" OFF)
+if(RR_COMPARE)
+	adapt(game_main "input_update();" "rr_input_update();")
+endif()
+
 add_library(game OBJECT ${GAME_C})
 target_include_directories(game PRIVATE ${CMAKE_SOURCE_DIR}/decomp)
 target_compile_options(game PRIVATE /w /GS- /FI${CMAKE_SOURCE_DIR}/src/psx_prefix.h)
@@ -97,6 +102,9 @@ target_compile_options(game PRIVATE /w /GS- /FI${CMAKE_SOURCE_DIR}/src/psx_prefi
 add_executable(rr src/main.c src/memory.c src/mips.c src/spu.c src/disc.c src/system.c src/video.c src/selftest.c
 	src/gen/data_symbols.asm $<TARGET_OBJECTS:game>)
 target_include_directories(rr PRIVATE src)
+if(RR_COMPARE)
+	target_sources(rr PRIVATE tools/comparacao/replay.c)
+endif()
 target_compile_options(rr PRIVATE $<$<COMPILE_LANGUAGE:C>:/wd4100>)
 target_link_libraries(rr PRIVATE psycross legacy_stdio_definitions)
 # endereco fixo: os simbolos D_XXXXXXXX sao absolutos; LARGEADDRESSAWARE: a RAM em 0x80000000

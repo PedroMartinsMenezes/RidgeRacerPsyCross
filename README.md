@@ -33,7 +33,7 @@ Indique o disco de uma destas formas:
 - um arquivo `disco.txt` na raiz do projeto, com o caminho do `.cue` na primeira linha;
 - os arquivos do disco na pasta `disco\`.
 
-Nas duas últimas, basta abrir `build\rr.exe`.
+Nas duas últimas, basta abrir `build\rr.exe`. No Claude Code, o comando `/play` faz isso.
 
 | PS1 | Teclado | Também aceita | Na corrida (TYPE-A) |
 |---|---|---|---|

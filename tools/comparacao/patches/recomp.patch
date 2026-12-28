@@ -1,0 +1,14 @@
+--- a/src/decomp_host/gen/input_update.cpp
++++ b/src/decomp_host/gen/input_update.cpp
+@@ -110,8 +110,11 @@ void input_update(void)
+ }
+ 
+ /* ---- entry from recompiled code ---- */
++#include "captura.h"
++
+ static int rr_body_input_update(CPUState *cpu)
+ {
++    rr_cap_hook(cpu);
+     static const rr::Save saves[] = { { 0, 0 } };
+     rr::Frame f;
+     rr::frame_enter(cpu, &f, 0x8002E778u, 0x10u, saves, 0);
