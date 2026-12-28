@@ -1,0 +1,13 @@
+/* 0x80028AC8: HUD: builds the prebuilt HUD primitives hud_add_static_prims links each frame: the draw mode (texture page 320,0) and five sprites (sprt_setup): 80x80 at (232,152), two 48x8 at (88,8) / (152,8), 16x16 at (194,24), 32x8 at (288,216) */
+#include "rr.h"
+
+int sprt_setup();
+
+void hud_static_prims_build(int arg0) {
+    SetDrawMode(arg0, 0, 1, GetTPage(0, 0, 0x140, 0) & 0xFFFF, &D_80077128);
+    sprt_setup(arg0 + 0x20, 0xE8, 0x98, 0x50, 0x50, 0x48, 0x48, 0x64);
+    sprt_setup(arg0 + 0x34, 0x58, 8, 0x30, 8, 0, 0x10, 0x7E);
+    sprt_setup(arg0 + 0x48, 0x98, 8, 0x30, 8, 0x30, 0x10, 0x7E);
+    sprt_setup(arg0 + 0x5C, 0xC2, 0x18, 0x10, 0x10, 0xA0, 0xB0, 0x80);
+    sprt_setup(arg0 + 0x70, 0x120, 0xD8, 0x20, 8, 0x10, 0x60, 0x64);
+}

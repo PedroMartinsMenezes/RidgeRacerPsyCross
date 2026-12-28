@@ -1,0 +1,99 @@
+/* Tempo de video e apresentacao dos quadros. */
+#include <windows.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include "PsyX/common/glad.h"
+#include "port.h"
+
+void DrawOTag(void *ot); int StoreImage(void *rect, void *p); int DrawSync(int); int ResetGraph(int); void PsyX_EndScene(void);
+extern int g_windowWidth, g_windowHeight;
+
+#define VBLANK_HZ 59.94
+#define HBLANKS   263		/* linhas por campo NTSC */
+
+int g_frame;
+static double last_vblank;	/* fim do ultimo VSync(0), em VBlanks */
+static double last_query;	/* fim da ultima VSync(1) */
+static int count, fast_lines;
+
+static double now(void)
+{
+	static LARGE_INTEGER f, t0;
+	LARGE_INTEGER t;
+	if (!f.QuadPart) { QueryPerformanceFrequency(&f); QueryPerformanceCounter(&t0); timeBeginPeriod(1); }
+	QueryPerformanceCounter(&t);
+	return (double)(t.QuadPart - t0.QuadPart) / f.QuadPart * VBLANK_HZ;
+}
+
+/* 0: espera o VBlank; 1: linhas desde o ultimo VSync(0); < 0: VBlanks desde o
+ * inicio; n: espera n VBlanks. O jogo mede o quadro (2 VBlanks) em linhas. */
+int rr_VSync(int mode)
+{
+	double target, t;
+	int lines;
+
+	if (g_opt.fast) {			/* relogio de mentira: cada consulta anda 8 linhas */
+		if (mode == 1) return fast_lines += 8;
+		if (mode < 0) return count;
+		count += 1 + fast_lines / HBLANKS;
+		fast_lines = 0;
+		pad_poll();
+		return 0;
+	}
+	t = now();
+	if (mode < 0) return (int)t;
+	lines = (int)((t - last_vblank) * HBLANKS);
+	if (mode == 1) {
+		/* chamadas seguidas = o laco de espera do jogo: dorme, menos perto do VBlank */
+		if (t - last_query < 0.002 && lines < 480) Sleep(lines % HBLANKS < 200 ? 1 : 0);
+		last_query = now();
+		return lines;
+	}
+	target = (double)((s64)t + (mode ? mode : 1));
+	while ((t = now()) < target)
+		Sleep(target - t > 0.15 ? 1 : 0);
+	last_vblank = target;
+	pad_poll();
+	return lines;
+}
+
+int rr_ResetGraph(int mode) { return ResetGraph(mode); }
+
+static void screenshot(void)
+{
+	char path[600];
+	int w = g_windowWidth, h = g_windowHeight, row = (w * 3 + 3) & ~3;
+	BITMAPFILEHEADER fh = { 0 };
+	BITMAPINFOHEADER ih = { 0 };
+	u8 *px = malloc(row * h);
+	FILE *f;
+	glPixelStorei(GL_PACK_ALIGNMENT, 4);
+	glReadPixels(0, 0, w, h, GL_BGR, GL_UNSIGNED_BYTE, px);
+	fh.bfType = 0x4D42; fh.bfOffBits = sizeof fh + sizeof ih; fh.bfSize = fh.bfOffBits + row * h;
+	ih.biSize = sizeof ih; ih.biWidth = w; ih.biHeight = h; ih.biPlanes = 1; ih.biBitCount = 24;
+	snprintf(path, sizeof path, "%s\\%06d.bmp", g_opt.shot_dir, g_frame);
+	f = fopen(path, "wb");
+	if (f) { fwrite(&fh, sizeof fh, 1, f); fwrite(&ih, sizeof ih, 1, f); fwrite(px, row, h, f); fclose(f); }
+	free(px);
+	if (g_opt.vram) {
+		short r[4] = { 0, 0, 1024, 512 };	/* o RECT do PS1 */
+		px = malloc(1024 * 512 * 2);
+		StoreImage(r, px);
+		snprintf(path, sizeof path, "%s\\%06d.vram", g_opt.shot_dir, g_frame);
+		f = fopen(path, "wb");
+		if (f) { fwrite(px, 1024 * 2, 512, f); fwrite((void *)0x80010000, 1, 0x1F0000, f); fclose(f); }
+		free(px);
+	}
+}
+
+void rr_DrawOTag(void *ot)
+{
+	DrawOTag(ot);
+	if (g_opt.shot_every && g_frame % g_opt.shot_every == 0) screenshot();
+	PsyX_EndScene();
+	g_frame++;
+	if (g_opt.frames && g_frame >= g_opt.frames) {
+		rr_log("fim: %d quadros\n", g_frame);
+		exit(0);
+	}
+}

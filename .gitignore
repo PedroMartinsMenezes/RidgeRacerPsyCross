@@ -1,0 +1,13 @@
+/build/
+*.log
+# dados do jogo: nunca vao para o repositorio
+/disco/
+/disco.txt
+/saves/
+*.bin
+*.cue
+*.iso
+*.EXE
+*.bmp
+.vs/
+.vscode/
